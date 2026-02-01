@@ -1,0 +1,52 @@
+DAILY WAGE HACKATHON PROJECT - FINAL STRUCTURE
+===============================================
+
+daily-wage-project/
+│
+├── frontend/
+│   └── index.html (Complete React app with Tailwind - single file)
+│
+├── backend/
+│   ├── server.js (Main entry point)
+│   ├── package.json (Dependencies)
+│   ├── .env (Configuration)
+│   ├── .gitignore
+│   │
+│   ├── config/
+│   │   ├── db.js (MySQL connection pool)
+│   │   └── schema.sql (Database schema - RUN FIRST!)
+│   │
+│   ├── middleware/
+│   │   └── auth.js (JWT authentication)
+│   │
+│   ├── controllers/
+│   │   ├── authCtrl.js (Register, Login)
+│   │   ├── seekerCtrl.js (Worker profiles)
+│   │   └── providerCtrl.js (Employer profiles)
+│   │
+│   └── routes/
+│       ├── auth.js (Authentication routes)
+│       ├── seeker.js (Worker endpoints)
+│       └── provider.js (Employer endpoints)
+│
+├── README.md (Setup instructions)
+└── DEPLOYMENT.md (For hosting)
+
+KEY FEATURES:
+✅ Two-way marketplace (Workers + Employers)
+✅ User authentication with JWT
+✅ MySQL database (fully normalized)
+✅ 8 job types including agriculture
+✅ English + Telugu support
+✅ Voice/audio support
+✅ Mobile-first design
+✅ Real-time job browsing
+✅ Profile management
+
+TECH STACK:
+Frontend: React 18, Tailwind CSS, Babel (CDN-based)
+Backend: Node.js, Express.js
+Database: MySQL
+Auth: JWT + bcryptjs
+
+TIME TO SETUP: 5 minutes

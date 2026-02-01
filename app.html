@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Wage - Connect Workers & Employers</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * {
+      transition-property: color, background-color, border-color;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 200ms;
+    }
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .animate-bounce {
+      animation: bounce 1s infinite;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#667eea',
+            secondary: '#764ba2',
+            success: '#10b981',
+            danger: '#ef4444',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // Translations
+    const translations = {
+      te: {
+        selectLanguage: 'భాష ఎంచుకోండి',
+        telugu: 'తెలుగు',
+        hindi: 'హిందీ',
+        tamil: 'తమిళ్',
+        needWork: 'నాకు పని కావాలి',
+        needWorker: 'నాకు కార్మికుడు కావాలి',
+        nearbyJobs: 'సమీపంలో ఉన్న ఉద్యోగాలు',
+        back: 'వెనుకకు',
+        home: 'ఇల్లు',
+        wage: 'వేతనం',
+        time: 'సమయం',
+        location: 'స్థానం',
+        callEmployer: 'ఉపకారిణీకి కాల్ చేయండి',
+        postJob: 'ఉద్యోగాన్ని పోస్ట్ చేయండి',
+        jobTitle: 'ఉద్యోగ శీర్షిక',
+        description: 'వివరణ',
+        hours: 'గంటలు',
+        phoneNumber: 'ఫోన్ నంబర్',
+        submit: 'సమర్పించండి',
+        success: 'విజయం!',
+        jobPosted: 'మీ ఉద్యోగం పోస్ట్ చేయబడింది!',
+        changeLanguage: 'భాషను మార్చండి',
+      },
+      hi: {
+        selectLanguage: 'भाषा चुनें',
+        telugu: 'तेलुगु',
+        hindi: 'हिंदी',
+        tamil: 'तमिल',
+        needWork: 'मुझे काम चाहिए',
+        needWorker: 'मुझे कार्मिक चाहिए',
+        nearbyJobs: 'पास की नौकरियां',
+        back: 'पीछे',
+        home: 'घर',
+        wage: 'मजदूरी',
+        time: 'समय',
+        location: 'स्थान',
+        callEmployer: 'नियोक्ता को कॉल करें',
+        postJob: 'नौकरी पोस्ट करें',
+        jobTitle: 'नौकरी का शीर्षक',
+        description: 'विवरण',
+        hours: 'घंटे',
+        phoneNumber: 'फोन नंबर',
+        submit: 'जमा करें',
+        success: 'सफलता!',
+        jobPosted: 'आपकी नौकरी पोस्ट की गई है!',
+        changeLanguage: 'भाषा बदलें',
+      },
+      ta: {
+        selectLanguage: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+        telugu: 'తెలుగు',
+        hindi: 'हिंदी',
+        tamil: 'தமிழ்',
+        needWork: 'எனக்கு வேலை வேண்டும்',
+        needWorker: 'எனக்கு தொழிலாளி வேண்டும்',
+        nearbyJobs: 'அقرीब் வேலைகள்',
+        back: 'பின்னோக்கி',
+        home: 'வீடு',
+        wage: 'ஊதியம்',
+        time: 'நேரம்',
+        location: 'இடம்',
+        callEmployer: 'முதலாளியை அழைக்கவும்',
+        postJob: 'வேலை பதிவு செய்யவும்',
+        jobTitle: 'வேலையின் பெயர்',
+        description: 'விளக்கம்',
+        hours: 'மணிநேரம்',
+        phoneNumber: '஫ொன் எண்',
+        submit: 'சமர்ப்பிக்கவும்',
+        success: 'வெற்றி!',
+        jobPosted: 'உங்கள் வேலை பதிவு செய்யப்பட்டுள்ளது!',
+        changeLanguage: 'மொழியை மாற்றவும்',
+      },
+    };
+
+    function t(language, key) {
+      return translations[language]?.[key] || key;
+    }
+
+    // Language Screen
+    function LanguageScreen({ onSelectLanguage }) {
+      const languages = [
+        { code: 'te', name: 'తెలుగు', flag: '🇮🇳' },
+        { code: 'hi', name: 'हिंदी', flag: '🇮🇳' },
+        { code: 'ta', name: 'தமிழ்', flag: '🇮🇳' },
+      ];
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+            <div className="text-5xl mb-6">🌍</div>
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">Daily Wage</h1>
+            <p className="text-gray-600 mb-8">నీ పని, నీ వేతనం</p>
+
+            <h2 className="text-xl font-semibold text-gray-700 mb-6">
+              భాష ఎంచుకోండి / भाषा चुनें / மொழியைத் தேர்ந்தெடுக்கவும்
+            </h2>
+
+            <div className="space-y-4">
+              {languages.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => onSelectLanguage(lang.code)}
+                  className="w-full bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg"
+                >
+                  <span className="text-2xl mr-3">{lang.flag}</span>
+                  {lang.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Home Screen
+    function HomeScreen({ language, onSelectRole, onChangeLanguage }) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+            <div className="text-6xl mb-6">💼</div>
+            <h1 className="text-4xl font-bold text-gray-800 mb-2">Daily Wage</h1>
+            <p className="text-gray-600 mb-8">Work & Connect</p>
+
+            <div className="space-y-4 mb-8">
+              <button
+                onClick={() => onSelectRole('worker')}
+                className="w-full bg-success hover:bg-green-600 text-white font-bold py-6 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg flex items-center justify-center gap-3"
+              >
+                <span className="text-3xl">👤</span>
+                {t(language, 'needWork')}
+              </button>
+
+              <button
+                onClick={() => onSelectRole('employer')}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-6 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg flex items-center justify-center gap-3"
+              >
+                <span className="text-3xl">👨‍💼</span>
+                {t(language, 'needWorker')}
+              </button>
+            </div>
+
+            <button
+              onClick={onChangeLanguage}
+              className="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-3 px-6 rounded-lg transition duration-300 text-sm"
+            >
+              🌍 {t(language, 'changeLanguage')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Worker Jobs Screen
+    function WorkerJobsScreen({ language, onSelectJob, onGoHome }) {
+      const jobs = [
+        { id: 1, icon: '🏠', title: 'घर की सफाई', wage: '₹500', time: '4 घंटे', location: '2 किमी दूर' },
+        { id: 2, icon: '🚗', title: 'डिलीवरी', wage: '₹400', time: '3 घंटे', location: '1 किमी दूर' },
+        { id: 3, icon: '🛠️', title: 'मरम्मत कार्य', wage: '₹600', time: '5 घंटे', location: '3 किमी दूर' },
+        { id: 4, icon: '📦', title: 'पैकिंग', wage: '₹350', time: '2 घंटे', location: '0.5 किमी दूर' },
+        { id: 5, icon: '🧹', title: 'बगीचे की सफाई', wage: '₹450', time: '3 घंटे', location: '2.5 किमी दूर' },
+        { id: 6, icon: '👷', title: 'निर्माण सहायता', wage: '₹700', time: '6 घंटे', location: '4 किमी दूर' },
+      ];
+
+      return (
+        <div className="min-h-screen p-4 pb-20">
+          <div className="max-w-2xl mx-auto">
+            <div className="flex items-center justify-between mb-6">
+              <button
+                onClick={onGoHome}
+                className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition"
+              >
+                ← {t(language, 'back')}
+              </button>
+              <h1 className="text-2xl font-bold text-white">{t(language, 'nearbyJobs')}</h1>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {jobs.map((job) => (
+                <button
+                  key={job.id}
+                  onClick={() => onSelectJob(job)}
+                  className="bg-white rounded-xl p-4 shadow-lg hover:shadow-xl transition transform hover:scale-105 text-left"
+                >
+                  <div className="text-5xl mb-3">{job.icon}</div>
+                  <h3 className="text-lg font-bold text-gray-800 mb-2">{job.title}</h3>
+                  <div className="space-y-1 text-sm text-gray-600">
+                    <p>💰 {job.wage}</p>
+                    <p>⏱️ {job.time}</p>
+                    <p>📍 {job.location}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Job Details Screen
+    function JobDetailsScreen({ job, language, onGoHome }) {
+      const handleCall = () => {
+        alert('📞 इस नौकरी के लिए नियोक्ता को कॉल किया जा रहा है...');
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20">
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={onGoHome}
+              className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition mb-6"
+            >
+              ← {t(language, 'back')}
+            </button>
+
+            <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
+              <div className="text-8xl mb-6">{job.icon}</div>
+              <h1 className="text-3xl font-bold text-gray-800 mb-4">{job.title}</h1>
+
+              <div className="bg-gradient-to-r from-primary to-secondary text-white rounded-xl p-6 mb-6">
+                <p className="text-5xl font-bold">{job.wage}</p>
+                <p className="text-sm opacity-90">{t(language, 'wage')}</p>
+              </div>
+
+              <div className="space-y-4 mb-8 text-left">
+                <div className="flex items-center justify-between bg-gray-100 p-4 rounded-lg">
+                  <span className="text-2xl">⏱️</span>
+                  <div>
+                    <p className="text-gray-600 text-sm">{t(language, 'time')}</p>
+                    <p className="text-gray-800 font-bold">{job.time}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between bg-gray-100 p-4 rounded-lg">
+                  <span className="text-2xl">📍</span>
+                  <div>
+                    <p className="text-gray-600 text-sm">{t(language, 'location')}</p>
+                    <p className="text-gray-800 font-bold">{job.location}</p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={handleCall}
+                className="w-full bg-success hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg flex items-center justify-center gap-2"
+              >
+                <span className="text-2xl">📞</span>
+                {t(language, 'callEmployer')}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Job Provider Form
+    function JobProviderForm({ language, onGoHome, onSuccess }) {
+      const [formData, setFormData] = useState({
+        jobTitle: '',
+        description: '',
+        wage: '',
+        hours: '',
+        location: '',
+        phoneNumber: '',
+      });
+
+      const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+          ...prev,
+          [name]: value,
+        }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (formData.jobTitle && formData.wage && formData.phoneNumber) {
+          onSuccess();
+        } else {
+          alert('कृपया सभी आवश्यक फ़ील्ड भरें');
+        }
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20">
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={onGoHome}
+              className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition mb-6"
+            >
+              ← {t(language, 'back')}
+            </button>
+
+            <div className="bg-white rounded-2xl shadow-2xl p-6">
+              <h1 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+                {t(language, 'postJob')}
+              </h1>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'jobTitle')} *
+                  </label>
+                  <input
+                    type="text"
+                    name="jobTitle"
+                    value={formData.jobTitle}
+                    onChange={handleChange}
+                    placeholder="उदा: घर की सफाई"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'description')}
+                  </label>
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    placeholder="काम का विवरण..."
+                    rows="3"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'wage')} *
+                  </label>
+                  <input
+                    type="text"
+                    name="wage"
+                    value={formData.wage}
+                    onChange={handleChange}
+                    placeholder="उदा: ₹500"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'hours')}
+                  </label>
+                  <input
+                    type="text"
+                    name="hours"
+                    value={formData.hours}
+                    onChange={handleChange}
+                    placeholder="उदा: 4"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'location')}
+                  </label>
+                  <input
+                    type="text"
+                    name="location"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="उदा: सेक्टर 5"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">
+                    {t(language, 'phoneNumber')} *
+                  </label>
+                  <input
+                    type="tel"
+                    name="phoneNumber"
+                    value={formData.phoneNumber}
+                    onChange={handleChange}
+                    placeholder="उदा: 9876543210"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-success hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg mt-6"
+                >
+                  ✓ {t(language, 'submit')}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Success Screen
+    function SuccessScreen({ language, onGoHome }) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+            <div className="text-7xl mb-6 animate-bounce">✅</div>
+            <h1 className="text-3xl font-bold text-success mb-2">
+              {t(language, 'success')}
+            </h1>
+            <p className="text-gray-600 mb-8">
+              {t(language, 'jobPosted')}
+            </p>
+
+            <div className="bg-green-50 p-4 rounded-lg mb-8 text-left">
+              <p className="text-gray-700">
+                ✓ कार्मिकों को आपकी नौकरी दिख जाएगी
+              </p>
+              <p className="text-gray-700">
+                ✓ वे सीधे आपको कॉल करेंगे
+              </p>
+              <p className="text-gray-700">
+                ✓ आप तुरंत काम शुरू कर सकते हैं
+              </p>
+            </div>
+
+            <button
+              onClick={onGoHome}
+              className="w-full bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg"
+            >
+              🏠 {t(language, 'home')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Main App
+    function App() {
+      const [language, setLanguage] = useState(null);
+      const [currentScreen, setCurrentScreen] = useState('home');
+      const [selectedJob, setSelectedJob] = useState(null);
+
+      const handleLanguageSelect = (lang) => {
+        setLanguage(lang);
+        setCurrentScreen('home');
+      };
+
+      const handleGoHome = () => {
+        setCurrentScreen('home');
+        setSelectedJob(null);
+      };
+
+      if (!language) {
+        return <LanguageScreen onSelectLanguage={handleLanguageSelect} />;
+      }
+
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-primary to-secondary">
+          {currentScreen === 'home' && (
+            <HomeScreen
+              language={language}
+              onSelectRole={(role) => {
+                if (role === 'worker') setCurrentScreen('workerJobs');
+                else setCurrentScreen('providerForm');
+              }}
+              onChangeLanguage={() => setLanguage(null)}
+            />
+          )}
+
+          {currentScreen === 'workerJobs' && (
+            <WorkerJobsScreen
+              language={language}
+              onSelectJob={(job) => {
+                setSelectedJob(job);
+                setCurrentScreen('jobDetails');
+              }}
+              onGoHome={handleGoHome}
+            />
+          )}
+
+          {currentScreen === 'jobDetails' && selectedJob && (
+            <JobDetailsScreen
+              job={selectedJob}
+              language={language}
+              onGoHome={handleGoHome}
+            />
+          )}
+
+          {currentScreen === 'providerForm' && (
+            <JobProviderForm
+              language={language}
+              onGoHome={handleGoHome}
+              onSuccess={() => setCurrentScreen('success')}
+            />
+          )}
+
+          {currentScreen === 'success' && (
+            <SuccessScreen
+              language={language}
+              onGoHome={handleGoHome}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // Render app
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

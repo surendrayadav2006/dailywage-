@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Wage - Connect Workers & Employers</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * {
+      transition-property: color, background-color, border-color;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 200ms;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .animate-bounce {
+      animation: bounce 1s infinite;
+    }
+    .audio-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 50;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    .audio-btn:hover {
+      transform: scale(1.15);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+    .audio-btn:active {
+      transform: scale(0.9);
+    }
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 15px rgba(102, 126, 234, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(102, 126, 234, 0);
+      }
+    }
+    .audio-btn.scale-110 {
+      animation: pulse 1.5s infinite;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#667eea',
+            secondary: '#764ba2',
+            success: '#10b981',
+            danger: '#ef4444',
+            agriculture: '#7c3aed',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef } = React;
+
+    // ============================================
+    // TRANSLATIONS - 2 Languages (English & Telugu)
+    // ============================================
+    const translations = {
+      en: {
+        selectLanguage: 'Select Language',
+        english: 'English',
+        telugu: 'తెలుగు',
+        login: 'Login',
+        phoneNumber: 'Phone Number',
+        fullName: 'Full Name',
+        signIn: 'Sign In',
+        needWork: 'I Need Work',
+        needWorker: 'I Need Worker',
+        workerAvailable: 'I\'m Available for Work',
+        browseAvailable: 'Browse Available Workers',
+        nearbyJobs: 'Nearby Jobs',
+        agricultureJobs: 'Agriculture Jobs',
+        back: 'Back',
+        home: 'Home',
+        wage: 'Daily Wage',
+        time: 'Work Duration',
+        location: 'Distance',
+        callEmployer: 'Call Employer',
+        postJob: 'Post a Job',
+        jobTitle: 'Job Title',
+        description: 'Job Description',
+        hours: 'Hours Available',
+        ratePerHour: 'Your Rate (₹/hour)',
+        phoneNumber: 'Your Phone Number',
+        submit: 'Submit',
+        success: 'Success!',
+        jobPosted: 'Your job has been posted successfully!',
+        availabilityPosted: 'Your availability has been posted successfully!',
+        changeLanguage: 'Change Language',
+        postJobDesc: 'Describe the work you need. Workers will call you immediately.',
+        browseJobsDesc: 'Browse available jobs near you. Tap to see full details.',
+        availabilityDesc: 'Tell employers about your skills and hourly rate. They will call you with offers.',
+        jobDetails: 'Job Information',
+        dailyRate: 'Daily Wage Rate',
+        whatHappensNext: 'What happens next?',
+        workersWillSee: 'Workers in your area will see your job posting',
+        theyWillCall: 'They will call you directly to confirm work',
+        startImmediately: 'You can start work immediately',
+        logout: 'Logout',
+        welcome: 'Welcome',
+        regularJobs: 'Regular Jobs',
+        agriculture: 'Agriculture',
+      },
+      te: {
+        selectLanguage: 'భాష ఎంచుకోండి',
+        english: 'English',
+        telugu: 'తెలుగు',
+        login: 'లాగిన్',
+        phoneNumber: 'ఫోన్ నంబర్',
+        fullName: 'పూర్తి పేరు',
+        signIn: 'సైన్ ఇన్ చేయండి',
+        needWork: 'నాకు పని కావాలి',
+        needWorker: 'నాకు కార్మికుడు కావాలి',
+        workerAvailable: 'నేను పని కోసం అందుబాటులో ఉన్నాను',
+        browseAvailable: 'అందుబాటులో ఉన్న కార్మికులను చూడండి',
+        nearbyJobs: 'సమీపంలో ఉన్న ఉద్యోగాలు',
+        agricultureJobs: 'వ్యవసాయ ఉద్యోగాలు',
+        back: 'వెనుకకు',
+        home: 'ఇల్లు',
+        wage: 'రోజువారీ వేతనం',
+        time: 'పని సమయం',
+        location: 'దూరం',
+        callEmployer: 'ఉపకారిణీకి కాల్ చేయండి',
+        postJob: 'ఉద్యోగం పోస్ట్ చేయండి',
+        jobTitle: 'ఉద్యోగం పేరు',
+        description: 'ఉద్యోగ వివరణ',
+        hours: 'అందుబాటులో ఉన్న గంటలు',
+        ratePerHour: 'మీ రేటు (₹/గంట)',
+        phoneNumber: 'మీ ఫోన్ నంబర్',
+        submit: 'సమర్పించండి',
+        success: 'విజయం!',
+        jobPosted: 'మీ ఉద్యోగం విజయవంతంగా పోస్ట్ చేయబడింది!',
+        availabilityPosted: 'మీ లభ్యత విజయవంతంగా పోస్ట్ చేయబడింది!',
+        changeLanguage: 'భాషను మార్చండి',
+        postJobDesc: 'మీకు అవసరమైన పని వివరించండి. కార్మికులు వెంటనే కాల్ చేస్తారు.',
+        browseJobsDesc: 'మీ సమీపంలో ఉన్న ఉద్యోగాలను చూడండి. పూర్తి వివరాలను చూడటానికి నొక్కండి.',
+        availabilityDesc: 'ఉపకారులకు మీ నైపుణ్యాలు మరియు గంట రేటు గురించి చెప్పండి. వారు ఆఫర్‌లతో కాల్ చేస్తారు.',
+        jobDetails: 'ఉద్యోగ సమాచారం',
+        dailyRate: 'రోజువారీ వేతన రేటు',
+        whatHappensNext: 'తరువాత ఏమి జరుగుతుంది?',
+        workersWillSee: 'కార్మికులు మీ ఉద్యోగ పోస్టింగ్ చూస్తారు',
+        theyWillCall: 'వారు పని నిర్ధారించడానికి మీకు కాల్ చేస్తారు',
+        startImmediately: 'మీరు వెంటనే పని ప్రారంభించవచ్చు',
+        logout: 'లాగ్ అవుట్',
+        welcome: 'స్వాగతం',
+        regularJobs: 'సాధారణ ఉద్యోగాలు',
+        agriculture: 'వ్యవసాయం',
+      },
+    };
+
+    function t(language, key) {
+      return translations[language]?.[key] || key;
+    }
+
+    // ============================================
+    // TEXT-TO-SPEECH FUNCTION WITH ENHANCED TELUGU
+    // ============================================
+    function speakText(text, language) {
+      if (!window.speechSynthesis) {
+        alert('Speech synthesis not supported');
+        return;
+      }
+      
+      window.speechSynthesis.cancel();
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      if (language === 'en') {
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+      } else if (language === 'te') {
+        // Enhanced Telugu settings for BEST pronunciation
+        utterance.lang = 'te-IN';
+        utterance.rate = 0.75;  // Slower for maximum Telugu clarity
+        utterance.pitch = 1.0;  // Natural pitch for Telugu
+        utterance.volume = 1;
+        
+        // Get all available voices and find best Telugu voice
+        const voices = window.speechSynthesis.getVoices();
+        console.log('Available voices:', voices.map(v => v.lang + ' - ' + v.name));
+        
+        // Try multiple voice options in order of preference
+        let teluguVoice = null;
+        
+        // First try: India Telugu voice
+        teluguVoice = voices.find(v => v.lang === 'te-IN');
+        
+        // Second try: Any Telugu voice
+        if (!teluguVoice) {
+          teluguVoice = voices.find(v => v.lang && v.lang.startsWith('te'));
+        }
+        
+        // Third try: India voice (fallback)
+        if (!teluguVoice) {
+          teluguVoice = voices.find(v => v.lang && v.lang.includes('en-IN'));
+        }
+        
+        if (teluguVoice) {
+          utterance.voice = teluguVoice;
+          console.log('Using voice:', teluguVoice.name);
+        }
+      }
+      
+      // Log speech synthesis state
+      utterance.onstart = () => {
+        console.log('Speech started');
+      };
+      
+      utterance.onend = () => {
+        console.log('Speech ended');
+      };
+      
+      utterance.onerror = (event) => {
+        console.error('Speech error:', event.error);
+      };
+      
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    // Load and initialize voices when page loads
+    window.addEventListener('load', () => {
+      if (window.speechSynthesis) {
+        // Get voices immediately
+        const voices = window.speechSynthesis.getVoices();
+        console.log('Voices loaded on load:', voices.length);
+        
+        // Handle voice changes
+        window.speechSynthesis.onvoiceschanged = () => {
+          const updatedVoices = window.speechSynthesis.getVoices();
+          console.log('Voices updated:', updatedVoices.length);
+        };
+      }
+    });
+    
+    // Also try to load voices immediately if available
+    if (window.speechSynthesis) {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length === 0) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          console.log('Voices loaded:', window.speechSynthesis.getVoices().length);
+        };
+      }
+    }
+
+    // ============================================
+    // AUDIO BUTTON COMPONENT WITH ENHANCED FEEDBACK
+    // ============================================
+    function AudioButton({ text, language }) {
+      const [isPlaying, setIsPlaying] = React.useState(false);
+
+      const handleAudio = () => {
+        setIsPlaying(true);
+        console.log('Playing audio for language:', language);
+        console.log('Text to speak:', text);
+        speakText(text, language);
+        
+        // Reset after audio completes
+        setTimeout(() => setIsPlaying(false), 4000);
+      };
+
+      return (
+        <button
+          onClick={handleAudio}
+          className={`audio-btn ${isPlaying ? 'scale-110' : ''}`}
+          title={language === 'en' ? 'Click to Listen in English' : 'తెలుగులో వినండి - Click to Listen in Telugu'}
+          style={{
+            opacity: isPlaying ? 0.7 : 1,
+            boxShadow: isPlaying ? '0 0 30px rgba(102, 126, 234, 0.8)' : '0 4px 15px rgba(0,0,0,0.2)'
+          }}
+        >
+          {isPlaying ? '🔊' : '🔊'}
+        </button>
+      );
+    }
+
+    // ============================================
+    // SCREEN 1: LOGIN
+    // ============================================
+    function LoginScreen({ onLogin }) {
+      const [phone, setPhone] = useState('');
+      const [name, setName] = useState('');
+      const [language, setLanguage] = useState(null);
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        if (phone.trim() && name.trim() && language) {
+          onLogin({ phone, name, language });
+        } else {
+          alert('Please fill all fields and select language');
+        }
+      };
+
+      if (!language) {
+        // REDESIGNED: Clean white background, large hero headline, centered minimal layout
+        return (
+          <div className="min-h-screen flex items-center justify-center p-4 bg-white">
+            <div className="w-full max-w-md text-center">
+              {/* Large hero icon */}
+              <div className="text-7xl mb-8">🌍</div>
+              
+              {/* Main headline - large and bold */}
+              <h1 className="text-5xl font-bold text-gray-900 mb-4">Daily Wage</h1>
+              
+              {/* Subtitle - secondary text with plenty of space */}
+              <p className="text-lg text-gray-600 mb-12">Connect workers with job opportunities near you</p>
+              
+              {/* Language selection label */}
+              <p className="text-sm font-semibold text-gray-500 mb-6 uppercase tracking-wide">Choose Your Language</p>
+              
+              {/* CTA buttons - clean blue primary color */}
+              <div className="space-y-3">
+                {['en', 'te'].map((lang) => (
+                  <button
+                    key={lang}
+                    onClick={() => setLanguage(lang)}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-4 px-6 rounded-lg transition duration-200 text-base shadow-sm hover:shadow-md"
+                  >
+                    <span className="text-xl mr-3">{lang === 'en' ? '🇬🇧' : '🇮🇳'}</span>
+                    {lang === 'en' ? 'English' : 'తెలుగు (Telugu)'}
+                  </button>
+                ))}
+              </div>
+              
+              {/* Subtle footer text */}
+              <p className="text-xs text-gray-400 mt-12">Built for workers and employers in India</p>
+            </div>
+          </div>
+        );
+      }
+
+      // REDESIGNED: Clean white background, simple form, minimal styling
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 bg-white">
+          <AudioButton text={`Welcome to Daily Wage. Please login with your phone number and name.`} language={language} />
+          
+          <div className="w-full max-w-md">
+            {/* Minimal header */}
+            <h1 className="text-4xl font-bold text-gray-900 mb-2 text-center">Sign In</h1>
+            <p className="text-gray-600 text-center mb-10 text-sm">Enter your details to get started</p>
+
+            {/* Clean form with minimal styling */}
+            <form onSubmit={handleLogin} className="space-y-5">
+              <div>
+                <label className="block text-gray-700 font-medium mb-2 text-sm">{t(language, 'phoneNumber')}</label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base transition"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-medium mb-2 text-sm">{t(language, 'fullName')}</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Rajesh Kumar"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base transition"
+                  required
+                />
+              </div>
+
+              {/* Primary CTA - clean blue button */}
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 text-base mt-8 shadow-sm hover:shadow-md"
+              >
+                {t(language, 'signIn')}
+              </button>
+            </form>
+
+            {/* Secondary action - minimal styling */}
+            <button
+              onClick={() => setLanguage(null)}
+              className="w-full text-gray-600 hover:text-gray-900 font-medium py-3 px-6 rounded-lg transition duration-200 text-sm mt-4 border border-gray-200 hover:border-gray-300"
+            >
+              🌍 {t(language, 'changeLanguage')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 2: HOME - ROLE SELECTION (REDESIGNED - Clean, minimal hero style)
+    // ============================================
+    function HomeScreen({ user, language, onSelectRole, onLogout }) {
+      return (
+        <div className="min-h-screen bg-white p-4">
+          <AudioButton text={`Welcome ${user.name}. Choose your role`} language={language} />
+          <div className="max-w-4xl mx-auto pt-8 pb-12">
+            {/* Clean header */}
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              👋 {t(language, 'welcome')}, {user.name.split(' ')[0]}
+            </h1>
+            <p className="text-gray-600 mb-12 text-lg">What would you like to do today?</p>
+
+            {/* Card-based role selection - 2x2 grid on desktop, 1x4 on mobile */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+              
+              {/* Find Work */}
+              <div
+                onClick={() => onSelectRole('workerJobs')}
+                className="bg-white border-2 border-gray-200 rounded-lg p-8 cursor-pointer transition duration-200 hover:border-green-500 hover:bg-green-50 group"
+              >
+                <div className="text-5xl mb-4 group-hover:scale-110 transition duration-200">🔍</div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t(language, 'needWork')}</h2>
+                <p className="text-gray-600 mb-6 text-sm">Browse available job opportunities in your area</p>
+                <div className="inline-block bg-green-600 group-hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 text-sm">
+                  Browse Jobs →
+                </div>
+              </div>
+
+              {/* Post Availability */}
+              <div
+                onClick={() => onSelectRole('workerJobs2')}
+                className="bg-white border-2 border-gray-200 rounded-lg p-8 cursor-pointer transition duration-200 hover:border-blue-500 hover:bg-blue-50 group"
+              >
+                <div className="text-5xl mb-4 group-hover:scale-110 transition duration-200">📢</div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t(language, 'workerAvailable')}</h2>
+                <p className="text-gray-600 mb-6 text-sm">Tell employers about your skills and availability</p>
+                <div className="inline-block bg-blue-600 group-hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 text-sm">
+                  Post Now →
+                </div>
+              </div>
+
+              {/* Post Job */}
+              <div
+                onClick={() => onSelectRole('providerForm')}
+                className="bg-white border-2 border-gray-200 rounded-lg p-8 cursor-pointer transition duration-200 hover:border-orange-500 hover:bg-orange-50 group"
+              >
+                <div className="text-5xl mb-4 group-hover:scale-110 transition duration-200">📝</div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t(language, 'needWorker')}</h2>
+                <p className="text-gray-600 mb-6 text-sm">Post a job and hire workers directly</p>
+                <div className="inline-block bg-orange-600 group-hover:bg-orange-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 text-sm">
+                  Post Job →
+                </div>
+              </div>
+
+              {/* Browse Workers */}
+              <div
+                onClick={() => onSelectRole('browseWorkers')}
+                className="bg-white border-2 border-gray-200 rounded-lg p-8 cursor-pointer transition duration-200 hover:border-purple-500 hover:bg-purple-50 group"
+              >
+                <div className="text-5xl mb-4 group-hover:scale-110 transition duration-200">👥</div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t(language, 'browseAvailable')}</h2>
+                <p className="text-gray-600 mb-6 text-sm">Find skilled workers ready to work for you</p>
+                <div className="inline-block bg-purple-600 group-hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200 text-sm">
+                  Browse Workers →
+                </div>
+              </div>
+            </div>
+
+            {/* Logout - minimal bottom action */}
+            <button
+              onClick={onLogout}
+              className="text-gray-600 hover:text-gray-900 font-medium text-sm transition duration-200 border-t border-gray-200 pt-8 w-full text-left"
+            >
+              🚪 {t(language, 'logout')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 3A: WORKER - BROWSE JOBS
+    // ============================================
+    function WorkerJobsScreen({ language, onSelectJob, onGoHome }) {
+      const jobsTitles = {
+        en: {
+          1: { title: 'House Cleaning', detail: 'Professional house cleaning service needed. Clean floors, windows, furniture. Must bring own cleaning supplies.' },
+          2: { title: 'Delivery Work', detail: 'Local deliveries in city area. Own vehicle required (bike or auto). Good earning potential with flexible hours.' },
+          3: { title: 'Repair Work', detail: 'Plumbing and electrical repairs needed. Experience with water pipes and basic electrical work required.' },
+          4: { title: 'Packaging Work', detail: 'Warehouse packing and organizing products. Stack boxes neatly, label items, maintain inventory records.' },
+          5: { title: 'Crop Harvesting', detail: 'Seasonal agriculture work. Help with harvesting crops, bundling, and sorting. Agricultural experience preferred.' },
+          6: { title: 'Farm Work', detail: 'General farm assistance needed. Planting, watering, weeding, and maintenance of agricultural fields.' },
+          7: { title: 'Construction Help', detail: 'General construction site assistance required. Help with material handling, site cleaning, basic tasks.' },
+          8: { title: 'Garden Cleaning', detail: 'Maintenance of garden and outdoor spaces. Trimming plants, watering, removing weeds and fallen leaves.' },
+        },
+        te: {
+          1: { title: 'ఇంటి శుభ్రతకు', detail: 'ప్రోఫెషనల్ ఇంటి సఫాయి సేవ అవసరం. నేలలు, కిటికీలు, ఫర్నిచర్‌ను శుభ్రం చేయండి. స్వంత శుభ్రీకరణ సరఫరాలు తీసుకురావాలి.' },
+          2: { title: 'డెలీవరీ పని', detail: 'నగర ప్రాంతంలో స్థానిక డెలీవరీలు. స్వంత వాహనం అవసరం (బైక్ లేదా ఆటో). సుదోష్ గంటలతో మంచి ఆదాయ సంభావ్యత.' },
+          3: { title: 'మరమ్మత్ కార్యక్రమం', detail: 'నీటి మరియు విద్యుత్ మరమ్మతలు అవసరం. నీటి పైపులు మరియు ప్రాథమిక విద్యుత్ పనితో అనుభవం అవసరం.' },
+          4: { title: 'ప్యాకేజింగ్ పని', detail: 'గోడౌన్ ప్యాకేజింగ్ మరియు ఉత్పత్తుల సంస్థ. పెట్టెలను నిష్టితంగా ఎత్తవేయండి, వస్తువులకు లేబుల్ పెట్టండి.' },
+          5: { title: 'పంట కోత', detail: 'సీజనల్ వ్యవసాయ పని. పంటలు కోయడానికి, కట్టపై సహాయం, వర్గీకరణ. వ్యవసాయ అనుభవం ఆశనీయం.' },
+          6: { title: 'గ్రామ పని', detail: 'సాధారణ వ్యవసాయ సైట్ సహాయం అవసరం. నాటడం, నీటిపోయడం, కరువు తీసివేయడం, నిర్వహణ.' },
+          7: { title: 'నిర్మాణ సహాయం', detail: 'సాధారణ నిర్మాణ సైట్ సహాయం అవసరం. పదార్థ నిర్వహణ, సైట్ శుభ్రీకరణ, ప్రాథమిక పనులు.' },
+          8: { title: 'తోట శుభ్రతకు', detail: 'తోట మరియు బయటి ప్రదేశాల నిర్వహణ. మొక్కలు కత్తిరించడం, నీటిపోయడం, కరువు తీసివేయడం.' },
+        },
+      };
+
+      const icons = ['🏠', '🚗', '🛠️', '📦', '🌾', '👨‍🌾', '👷', '🧹'];
+      const wages = ['₹500', '₹400', '₹600', '₹350', '₹450', '₹500', '₹700', '₹400'];
+      const times = ['4 hours', '3 hours', '5 hours', '2 hours', '6 hours', '8 hours', '6 hours', '3 hours'];
+      const distances = ['2 km away', '1 km away', '3 km away', '0.5 km away', '5 km away', '10 km away', '4 km away', '2.5 km away'];
+
+      const jobs = Array.from({ length: 8 }, (_, i) => ({
+        id: i + 1,
+        icon: icons[i],
+        title: jobsTitles[language]?.[i + 1]?.title || `Job ${i + 1}`,
+        details: jobsTitles[language]?.[i + 1]?.detail || 'Job details',
+        wage: wages[i],
+        time: times[i],
+        location: distances[i],
+      }));
+
+      return (
+        <div className="min-h-screen p-4 pb-20 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={`Browse nearby jobs`} language={language} />
+          <div className="max-w-2xl mx-auto">
+            <div className="flex items-center justify-between mb-6">
+              <button
+                onClick={onGoHome}
+                className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition shadow-lg"
+              >
+                ← {t(language, 'back')}
+              </button>
+              <h1 className="text-2xl font-bold text-white text-center flex-1">{t(language, 'nearbyJobs')}</h1>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {jobs.map((job) => (
+                <button
+                  key={job.id}
+                  onClick={() => onSelectJob(job)}
+                  className="bg-white rounded-xl p-5 shadow-lg hover:shadow-xl transition transform hover:scale-105 text-left"
+                >
+                  <div className="text-5xl mb-3">{job.icon}</div>
+                  <h3 className="text-lg font-bold text-gray-800 mb-1">{job.title}</h3>
+                  <p className="text-xs text-gray-600 mb-4 line-clamp-2">{job.details}</p>
+                  <div className="space-y-1 text-sm text-gray-600 border-t pt-3">
+                    <p><span className="font-bold">💰</span> {job.wage}</p>
+                    <p><span className="font-bold">⏱️</span> {job.time}</p>
+                    <p><span className="font-bold">📍</span> {job.location}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 3B: JOB DETAILS
+    // ============================================
+    function JobDetailsScreen({ job, language, onGoHome }) {
+      const handleCall = () => {
+        speakText(language === 'en' ? 'Calling employer for this job' : 'ఈ ఉద్యోగం కోసం ఉపకారిణీని కాల్ చేస్తున్నారు', language);
+        alert('📞 ' + (language === 'en' ? 'Calling employer...' : 'ఉపకారిణీకి కాల్ చేస్తున్నారు...'));
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={job.details} language={language} />
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={onGoHome}
+              className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition mb-6 shadow-lg"
+            >
+              ← {t(language, 'back')}
+            </button>
+
+            <div className="bg-white rounded-2xl shadow-2xl p-8 text-center">
+              <div className="text-8xl mb-6">{job.icon}</div>
+              <h1 className="text-3xl font-bold text-gray-800 mb-3">{job.title}</h1>
+              <p className="text-gray-600 mb-6 text-sm bg-blue-50 p-4 rounded-lg leading-relaxed">{job.details}</p>
+
+              <div className="bg-gradient-to-r from-primary to-secondary text-white rounded-xl p-6 mb-6">
+                <p className="text-sm opacity-90">💰 {t(language, 'dailyRate')}</p>
+                <p className="text-5xl font-bold">{job.wage}</p>
+              </div>
+
+              <div className="space-y-4 mb-8 text-left">
+                <div className="flex items-center justify-between bg-gray-100 p-4 rounded-lg">
+                  <span className="text-2xl">⏱️</span>
+                  <div>
+                    <p className="text-gray-600 text-sm font-bold">{t(language, 'time')}</p>
+                    <p className="text-gray-800 font-bold text-lg">{job.time}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between bg-gray-100 p-4 rounded-lg">
+                  <span className="text-2xl">📍</span>
+                  <div>
+                    <p className="text-gray-600 text-sm font-bold">{t(language, 'location')}</p>
+                    <p className="text-gray-800 font-bold text-lg">{job.location}</p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={handleCall}
+                className="w-full bg-success hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg flex items-center justify-center gap-2 shadow-lg"
+              >
+                <span className="text-2xl">📞</span>
+                {t(language, 'callEmployer')}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 3C: WORKER POSTS AVAILABILITY
+    // ============================================
+    function WorkerAvailabilityForm({ language, onGoHome, onSuccess }) {
+      const [formData, setFormData] = useState({
+        skills: '',
+        hours: '',
+        rate: '',
+      });
+
+      const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+          ...prev,
+          [name]: value,
+        }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (formData.skills && formData.hours && formData.rate) {
+          onSuccess();
+        } else {
+          alert(language === 'en' ? 'Please fill all fields' : 'దయచేసి అన్ని ఫీల్డ్‌లను పూరించండి');
+        }
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={`Post your availability for work offers`} language={language} />
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={onGoHome}
+              className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition mb-6 shadow-lg"
+            >
+              ← {t(language, 'back')}
+            </button>
+
+            <div className="bg-white rounded-2xl shadow-2xl p-6">
+              <h1 className="text-2xl font-bold text-gray-800 mb-2 text-center">📢 {t(language, 'workerAvailable')}</h1>
+              <p className="text-gray-600 text-center text-sm mb-6 bg-blue-50 p-3 rounded">{t(language, 'availabilityDesc')}</p>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">Skills / Experience</label>
+                  <textarea
+                    name="skills"
+                    value={formData.skills}
+                    onChange={handleChange}
+                    placeholder="e.g. Plumbing, carpentry, agriculture, delivery..."
+                    rows="3"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'hours')}</label>
+                  <input
+                    type="text"
+                    name="hours"
+                    value={formData.hours}
+                    onChange={handleChange}
+                    placeholder="e.g. 5 hours per day"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'ratePerHour')}</label>
+                  <input
+                    type="text"
+                    name="rate"
+                    value={formData.rate}
+                    onChange={handleChange}
+                    placeholder="e.g. ₹150"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-success hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg mt-6 shadow-lg"
+                >
+                  ✓ {t(language, 'submit')}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 3D: EMPLOYER BROWSES AVAILABLE WORKERS
+    // ============================================
+    function BrowseWorkersScreen({ language, onGoHome }) {
+      const availableWorkers = [
+        { id: 1, name: 'Rajesh Kumar', skills: 'Plumbing, water repairs', hours: '5 hours', rate: '₹150/hr', phone: '9876543210' },
+        { id: 2, name: 'Suresh', skills: 'Carpentry, furniture making', hours: '6 hours', rate: '₹180/hr', phone: '9876543211' },
+        { id: 3, name: 'Priya', skills: 'Cleaning, organization', hours: '4 hours', rate: '₹100/hr', phone: '9876543212' },
+        { id: 4, name: 'Arjun', skills: 'Farm work, agriculture', hours: '8 hours', rate: '₹120/hr', phone: '9876543213' },
+        { id: 5, name: 'Vijay', skills: 'Delivery, transport', hours: '5 hours', rate: '₹140/hr', phone: '9876543214' },
+        { id: 6, name: 'Anita', skills: 'Gardening, landscaping', hours: '3 hours', rate: '₹110/hr', phone: '9876543215' },
+      ];
+
+      const handleCall = (worker) => {
+        speakText(`Calling ${worker.name}`, language);
+        alert(`📞 Calling ${worker.name} at ${worker.phone}`);
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={`Browse available workers and send them offers`} language={language} />
+          <div className="max-w-2xl mx-auto">
+            <div className="flex items-center justify-between mb-6">
+              <button
+                onClick={onGoHome}
+                className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition shadow-lg"
+              >
+                ← {t(language, 'back')}
+              </button>
+              <h1 className="text-2xl font-bold text-white text-center flex-1">{t(language, 'browseAvailable')}</h1>
+            </div>
+
+            <div className="space-y-4">
+              {availableWorkers.map((worker) => (
+                <div key={worker.id} className="bg-white rounded-xl p-5 shadow-lg hover:shadow-xl transition">
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <h3 className="text-lg font-bold text-gray-800">👤 {worker.name}</h3>
+                      <p className="text-sm text-gray-600">{worker.skills}</p>
+                    </div>
+                    <button
+                      onClick={() => handleCall(worker)}
+                      className="bg-success hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition"
+                    >
+                      📞 Call
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 text-sm border-t pt-3">
+                    <div className="text-center">
+                      <p className="text-gray-600">⏱️ {worker.hours}</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-gray-600">💰 {worker.rate}</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-gray-600">📱 {worker.phone}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 4: EMPLOYER JOB POSTING FORM
+    // ============================================
+    function JobProviderForm({ language, onGoHome, onSuccess }) {
+      const [formData, setFormData] = useState({
+        jobTitle: '',
+        description: '',
+        wage: '',
+        hours: '',
+        location: '',
+        phoneNumber: '',
+      });
+
+      const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+          ...prev,
+          [name]: value,
+        }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (formData.jobTitle && formData.wage && formData.phoneNumber) {
+          onSuccess();
+        } else {
+          alert(language === 'en' ? 'Please fill required fields' : 'దయచేసి అవసరమైన ఫీల్డ్‌లను పూరించండి');
+        }
+      };
+
+      return (
+        <div className="min-h-screen p-4 pb-20 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={`Post a job offer for workers`} language={language} />
+          <div className="max-w-md mx-auto">
+            <button
+              onClick={onGoHome}
+              className="bg-white text-primary font-bold py-2 px-4 rounded-lg hover:bg-gray-100 transition mb-6 shadow-lg"
+            >
+              ← {t(language, 'back')}
+            </button>
+
+            <div className="bg-white rounded-2xl shadow-2xl p-6">
+              <h1 className="text-2xl font-bold text-gray-800 mb-2 text-center">📝 {t(language, 'postJob')}</h1>
+              <p className="text-gray-600 text-center text-sm mb-6 bg-blue-50 p-3 rounded">{t(language, 'postJobDesc')}</p>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'jobTitle')} *</label>
+                  <input
+                    type="text"
+                    name="jobTitle"
+                    value={formData.jobTitle}
+                    onChange={handleChange}
+                    placeholder="e.g. House Cleaning"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'description')}</label>
+                  <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    placeholder="Describe the work in detail..."
+                    rows="3"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'wage')} *</label>
+                  <input
+                    type="text"
+                    name="wage"
+                    value={formData.wage}
+                    onChange={handleChange}
+                    placeholder="e.g. ₹500"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'hours')}</label>
+                  <input
+                    type="text"
+                    name="hours"
+                    value={formData.hours}
+                    onChange={handleChange}
+                    placeholder="e.g. 4 hours"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'location')}</label>
+                  <input
+                    type="text"
+                    name="location"
+                    value={formData.location}
+                    onChange={handleChange}
+                    placeholder="e.g. Sector 5"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-bold mb-2">{t(language, 'phoneNumber')} *</label>
+                  <input
+                    type="tel"
+                    name="phoneNumber"
+                    value={formData.phoneNumber}
+                    onChange={handleChange}
+                    placeholder="e.g. 9876543210"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-success hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg mt-6 shadow-lg"
+                >
+                  ✓ {t(language, 'submit')}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // SCREEN 5: SUCCESS
+    // ============================================
+    function SuccessScreen({ language, message, onGoHome }) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-primary to-secondary">
+          <AudioButton text={message} language={language} />
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md text-center">
+            <div className="text-7xl mb-6 animate-bounce">✅</div>
+            <h1 className="text-3xl font-bold text-success mb-2">{t(language, 'success')}</h1>
+            <p className="text-gray-600 mb-8 text-lg font-semibold">{message}</p>
+
+            <div className="bg-green-50 p-6 rounded-lg mb-8 text-left border-l-4 border-success">
+              <p className="text-gray-800 mb-4 font-bold">{t(language, 'whatHappensNext')}</p>
+              <ul className="space-y-3 text-sm text-gray-700">
+                <li className="flex gap-2">✓ {t(language, 'workersWillSee')}</li>
+                <li className="flex gap-2">✓ {t(language, 'theyWillCall')}</li>
+                <li className="flex gap-2">✓ {t(language, 'startImmediately')}</li>
+              </ul>
+            </div>
+
+            <button
+              onClick={onGoHome}
+              className="w-full bg-gradient-to-r from-primary to-secondary hover:from-secondary hover:to-primary text-white font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 text-lg shadow-lg"
+            >
+              🏠 {t(language, 'home')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================
+    // MAIN APP
+    // ============================================
+    function App() {
+      const [user, setUser] = useState(null);
+      const [currentScreen, setCurrentScreen] = useState('login');
+      const [selectedJob, setSelectedJob] = useState(null);
+
+      const handleLogin = (userData) => {
+        setUser(userData);
+        setCurrentScreen('home');
+      };
+
+      const handleLogout = () => {
+        setUser(null);
+        setCurrentScreen('login');
+      };
+
+      const handleGoHome = () => {
+        setCurrentScreen('home');
+        setSelectedJob(null);
+      };
+
+      if (!user) {
+        return <LoginScreen onLogin={handleLogin} />;
+      }
+
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-primary to-secondary">
+          {currentScreen === 'home' && (
+            <HomeScreen
+              user={user}
+              language={user.language}
+              onSelectRole={setCurrentScreen}
+              onLogout={handleLogout}
+            />
+          )}
+
+          {currentScreen === 'workerJobs' && (
+            <WorkerJobsScreen
+              language={user.language}
+              onSelectJob={(job) => {
+                setSelectedJob(job);
+                setCurrentScreen('jobDetails');
+              }}
+              onGoHome={handleGoHome}
+            />
+          )}
+
+          {currentScreen === 'jobDetails' && selectedJob && (
+            <JobDetailsScreen
+              job={selectedJob}
+              language={user.language}
+              onGoHome={handleGoHome}
+            />
+          )}
+
+          {currentScreen === 'workerJobs2' && (
+            <WorkerAvailabilityForm
+              language={user.language}
+              onGoHome={handleGoHome}
+              onSuccess={() => setCurrentScreen('success')}
+            />
+          )}
+
+          {currentScreen === 'browseWorkers' && (
+            <BrowseWorkersScreen
+              language={user.language}
+              onGoHome={handleGoHome}
+            />
+          )}
+
+          {currentScreen === 'providerForm' && (
+            <JobProviderForm
+              language={user.language}
+              onGoHome={handleGoHome}
+              onSuccess={() => setCurrentScreen('success')}
+            />
+          )}
+
+          {currentScreen === 'success' && (
+            <SuccessScreen
+              language={user.language}
+              message={currentScreen === 'success' ? (user.language === 'en' ? 'Posted successfully!' : 'విజయవంతంగా పోస్ట్ చేయబడింది!') : ''}
+              onGoHome={handleGoHome}
+            />
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
